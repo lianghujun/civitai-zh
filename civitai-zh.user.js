@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         Civitai 界面中文化（静态词表）
 // @namespace    civitai-zh
-// @version      0.7.0
+// @version      0.7.1
 // @description  只用本地静态词表翻译 Civitai 的界面骨架；支持 .com/.red/.green，翻译提示与标签页标题，不联网
-// @author       local
+// @author       lianghujun
+// @license      MIT
 // @match        https://civitai.com/*
 // @match        https://www.civitai.com/*
 // @match        https://civitai.red/*
@@ -23,7 +24,7 @@
   if (document.getElementById('cvz-host')) return;
 
   const STORAGE_KEY = 'cvz-static-enabled-v1';
-  const SCRIPT_VERSION = '0.7.0';
+  const SCRIPT_VERSION = '0.7.1';
 
   /* 静态词表：整段精确匹配（忽略大小写、首尾与多余空白）。只收站点固定界面文案。 */
   const UI_DICT = {
