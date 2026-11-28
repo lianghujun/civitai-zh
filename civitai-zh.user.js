@@ -1,14 +1,18 @@
 // ==UserScript==
 // @name         Civitai 界面中文化（静态词表）
 // @namespace    civitai-zh
-// @version      0.6.0
-// @description  只用本地静态词表翻译 Civitai 的界面骨架；不联网，不翻用户评论、简介、动态内容、人名与模型名
+// @version      0.7.0
+// @description  只用本地静态词表翻译 Civitai 的界面骨架；支持 .com/.red/.green，翻译提示与标签页标题，不联网
 // @author       local
 // @match        https://civitai.com/*
 // @match        https://www.civitai.com/*
+// @match        https://civitai.red/*
+// @match        https://civitai.green/*
+// @match        https://creator-studio.civitai.com/*
 // @icon         https://civitai.com/favicon.ico
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_registerMenuCommand
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
@@ -19,6 +23,7 @@
   if (document.getElementById('cvz-host')) return;
 
   const STORAGE_KEY = 'cvz-static-enabled-v1';
+  const SCRIPT_VERSION = '0.7.0';
 
   /* 静态词表：整段精确匹配（忽略大小写、首尾与多余空白）。只收站点固定界面文案。 */
   const UI_DICT = {
@@ -1270,6 +1275,22 @@
     "your messages on the right, everyone else on the left — like whatsapp.": "你的消息在右侧，其他人的在左侧——类似 WhatsApp。"
   });
 
+  Object.assign(UI_DICT, {
+    "civitai home": "Civitai 首页",
+    "browsing mode": "内容分级",
+    "account menu": "账户菜单",
+    "more create options": "更多创建选项",
+    "toggle navigation": "切换导航",
+    "open menu": "打开菜单",
+    "close dialog": "关闭对话框",
+    "previous image": "上一张",
+    "next image": "下一张",
+    "more options": "更多选项",
+    "image actions": "图片操作",
+    "model actions": "模型操作",
+    "post actions": "帖子操作"
+  });
+
   const SKIP_TAGS = new Set([
     'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'KBD', 'SAMP', 'TEXTAREA',
     'INPUT', 'SELECT', 'SVG', 'CANVAS', 'IFRAME', 'VIDEO', 'AUDIO',
@@ -1278,6 +1299,32 @@
 
   const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]/;
   const LABEL_MAX_LENGTH = 400;
+  const ATTRIBUTE_NAMES = ['title', 'aria-label'];
+  const TITLE_PARTS = {
+    'discover and create ai art': '发现与创作 AI 艺术',
+    'ai art gallery': 'AI 艺术图库',
+    'civitai video gallery': 'Civitai 视频图库',
+    'ai-generated art showcase': 'AI 生成艺术展示',
+    'civitai articles': 'Civitai 文章',
+    'community guides and insights': '社区指南与洞察',
+    'civitai comics': 'Civitai 漫画',
+    'civitai crucibles': 'Civitai Crucible',
+    'head-to-head image competitions': '一对一图片竞赛',
+    'civitai changelog': 'Civitai 更新日志',
+    'the latest updates to civitai': 'Civitai 最新动态',
+    'civitai cosmetic shop': 'Civitai 装饰商店',
+    'created with love & ai': '用爱与 AI 打造',
+    'green memberships': '绿标会员',
+    'civitai login': 'Civitai 登录',
+    'ai art challenges': 'AI 艺术挑战',
+    'generate': '生成'
+  };
+  const TITLE_SEGMENT_KEYS = new Set([
+    'models', 'images', 'videos', 'articles', 'comics', 'hubs', 'generate',
+    'login', '3d models', 'challenges', 'leaderboard', 'events', 'auctions',
+    'shop', 'pricing', 'changelog', 'posts', 'storylines', 'crucibles',
+    'creators', 'creator studio', 'collections', 'membership', 'bounties'
+  ]);
 
   let enabled = true;
   try {
@@ -1288,9 +1335,15 @@
   const placeholders = new Map();
   const editorPlaceholders = new Map();
   const inputValues = new Map();
+  const attributeValues = new Map();
   const scanRoots = new Set();
   let scanTimer = null;
   let toggleButton = null;
+  let pageTitleRecord = null;
+  let refreshTimers = [];
+  let routeTimer = null;
+  let historyHooksInstalled = false;
+  let idleRefreshQueued = false;
 
   /* ---------- 词表匹配 ---------- */
 
@@ -1376,6 +1429,59 @@
     match = text.match(/^(\d+) days? ago$/i);
     if (match) return match[1] + ' 天前';
     return '';
+  }
+
+  function translateTitleSegment(segment) {
+    const text = normalize(segment);
+    if (!text || CJK_RE.test(text)) return '';
+    const key = text.toLowerCase();
+    const hit = TITLE_PARTS[key] ||
+      (TITLE_SEGMENT_KEYS.has(key) ? dictLookup(text) : '');
+    return hit && hit !== text ? hit : '';
+  }
+
+  function translatePageTitle(raw) {
+    const title = normalize(raw);
+    if (!title || CJK_RE.test(title)) return '';
+    const direct = TITLE_PARTS[title.toLowerCase()];
+    if (direct) return direct;
+
+    const tokens = title.split(/(\s*[|–—]\s*|\s+-\s+)/);
+    if (tokens.length < 3) return '';
+    let changed = false;
+    const out = tokens.map(token => {
+      if (/^\s*[|–—]\s*$/.test(token) || /^\s+-\s+$/.test(token)) return token;
+      const hit = translateTitleSegment(token);
+      if (hit) {
+        changed = true;
+        return hit;
+      }
+      return token;
+    }).join('');
+    return changed ? out : '';
+  }
+
+  function translateDocumentTitle() {
+    if (!enabled) return;
+    const current = document.title;
+    if (!current) return;
+    if (pageTitleRecord && current === pageTitleRecord.trans) return;
+    const translated = translatePageTitle(current);
+    if (translated && translated !== current) {
+      pageTitleRecord = { orig: current, trans: translated };
+      document.title = translated;
+      return;
+    }
+    if (pageTitleRecord && current !== pageTitleRecord.orig && current !== pageTitleRecord.trans) {
+      pageTitleRecord = null;
+    }
+  }
+
+  function restoreDocumentTitle() {
+    if (pageTitleRecord && document.title === pageTitleRecord.trans) {
+      document.title = pageTitleRecord.orig;
+    }
+    pageTitleRecord = null;
   }
 
   function setPhraseText(node, text) {
@@ -1547,13 +1653,33 @@
   }
 
   function translatePlaceholder(element) {
-    if (placeholders.has(element)) return;
-    const original = element.getAttribute('placeholder') || '';
-    if (!original.trim() || !/[A-Za-z]/.test(original)) return;
-    const hit = dictLookup(original);
-    if (hit && hit !== original) {
-      placeholders.set(element, { orig: original, trans: hit });
+    if (!element || !element.isConnected) return;
+    const current = element.getAttribute('placeholder') || '';
+    if (!current.trim() || !/[A-Za-z]/.test(current)) return;
+    const record = placeholders.get(element);
+    if (record && current === record.trans) return;
+    const hit = dictLookup(current);
+    if (hit && hit !== current) {
+      placeholders.set(element, { orig: current, trans: hit });
       element.setAttribute('placeholder', hit);
+    } else if (record) {
+      placeholders.delete(element);
+    }
+  }
+
+  function translateEditorPlaceholder(element) {
+    if (!element || !element.isConnected) return;
+    if (element.closest('#cvz-host')) return;
+    const current = element.getAttribute('data-placeholder') || '';
+    if (!current.trim() || !/[A-Za-z]/.test(current)) return;
+    const record = editorPlaceholders.get(element);
+    if (record && current === record.trans) return;
+    const hit = dictLookup(current);
+    if (hit && hit !== current) {
+      editorPlaceholders.set(element, { orig: current, trans: hit });
+      element.setAttribute('data-placeholder', hit);
+    } else if (record) {
+      editorPlaceholders.delete(element);
     }
   }
 
@@ -1566,16 +1692,7 @@
       if (root.matches && root.matches('[data-placeholder]')) list.push(root);
       if (root.querySelectorAll) root.querySelectorAll('[data-placeholder]').forEach(el => list.push(el));
     }
-    for (const element of list) {
-      if (element.closest('#cvz-host')) continue;
-      const original = element.getAttribute('data-placeholder') || '';
-      if (!original.trim() || !/[A-Za-z]/.test(original)) continue;
-      const hit = dictLookup(original);
-      if (hit && hit !== original) {
-        editorPlaceholders.set(element, { orig: original, trans: hit });
-        element.setAttribute('data-placeholder', hit);
-      }
-    }
+    for (const element of list) translateEditorPlaceholder(element);
   }
 
   function translateReadonlyValue(element) {
@@ -1589,6 +1706,63 @@
     if (hit && hit !== current) {
       inputValues.set(element, { orig: current, trans: hit });
       element.value = hit;
+    }
+  }
+
+  function shouldTranslateAttributeValue(value) {
+    const text = normalize(value);
+    if (!text || text.length > 200) return false;
+    if (!/[A-Za-z]/.test(text) || CJK_RE.test(text)) return false;
+    if (/^(https?:\/\/|www\.)/i.test(text)) return false;
+    if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(text)) return false;
+    const letters = text.match(/[A-Za-z]/g);
+    return !!letters && letters.length >= 2;
+  }
+
+  function isAttributeEligible(element) {
+    if (!element || element.nodeType !== 1 || !element.isConnected) return false;
+    if (element.closest('#cvz-host')) return false;
+    const tag = (element.tagName || '').toUpperCase();
+    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'KBD', 'SAMP', 'SVG', 'CANVAS',
+      'IFRAME', 'VIDEO', 'AUDIO', 'OBJECT', 'EMBED', 'HEAD', 'META', 'LINK', 'TITLE',
+      'TEMPLATE'].includes(tag)) return false;
+    if (element.closest('svg, math')) return false;
+    if (element.closest('[translate="no"], .notranslate')) return false;
+    if (element.closest('[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]')) return false;
+    if (isProtectedZone(element)) return false;
+    return true;
+  }
+
+  function translateElementAttribute(element, name) {
+    if (!enabled || !ATTRIBUTE_NAMES.includes(name)) return;
+    if (!isAttributeEligible(element)) return;
+    const raw = element.getAttribute(name);
+    if (!raw || !shouldTranslateAttributeValue(raw)) return;
+    const hit = dictLookup(raw) || patternTranslate(raw);
+    if (!hit || hit === raw) return;
+    let record = attributeValues.get(element);
+    if (!record) {
+      record = {};
+      attributeValues.set(element, record);
+    }
+    record[name] = { orig: raw, trans: hit };
+    if (element.getAttribute(name) !== hit) element.setAttribute(name, hit);
+  }
+
+  function scanAttributes(root) {
+    if (!enabled || !root) return;
+    const list = [];
+    if (root.nodeType === 9) {
+      document.querySelectorAll('[title], [aria-label]').forEach(el => list.push(el));
+    } else if (root.nodeType === 1) {
+      if (root.matches && root.matches('[title], [aria-label]')) list.push(root);
+      if (root.querySelectorAll) root.querySelectorAll('[title], [aria-label]').forEach(el => list.push(el));
+    }
+    for (const element of list) {
+      if (element.closest('#cvz-host')) continue;
+      for (const name of ATTRIBUTE_NAMES) {
+        if (element.hasAttribute(name)) translateElementAttribute(element, name);
+      }
     }
   }
 
@@ -1620,6 +1794,7 @@
     if (!isAllowedParent(root)) return;
 
     scanInputs(root);
+    scanAttributes(root);
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) translateTextNode(node);
@@ -1638,6 +1813,7 @@
   }
 
   function restoreAll() {
+    restoreDocumentTitle();
     for (const node of processed) {
       try {
         if (node && node.__cvz) {
@@ -1672,6 +1848,18 @@
       } catch (e) { /* 忽略 */ }
     }
     inputValues.clear();
+
+    for (const [element, records] of attributeValues) {
+      try {
+        if (!element.isConnected) continue;
+        for (const name of ATTRIBUTE_NAMES) {
+          const record = records[name];
+          if (!record) continue;
+          if (element.getAttribute(name) === record.trans) element.setAttribute(name, record.orig);
+        }
+      } catch (e) { /* 忽略 */ }
+    }
+    attributeValues.clear();
   }
 
   /* ---------- 开关 ---------- */
@@ -1699,9 +1887,84 @@
     }
     enabled = value;
     saveEnabled(enabled);
-    if (enabled) scan(document.body);
-    else restoreAll();
+    if (enabled) activateTranslation();
+    else deactivateTranslation();
     updateButton();
+  }
+
+  function activateTranslation() {
+    if (document.body) scan(document.body);
+    translateDocumentTitle();
+    scheduleRescanBurst();
+  }
+
+  function deactivateTranslation() {
+    clearRefreshTimers();
+    if (routeTimer) {
+      clearTimeout(routeTimer);
+      routeTimer = null;
+    }
+    restoreAll();
+  }
+
+  function clearRefreshTimers() {
+    for (const timer of refreshTimers) clearTimeout(timer);
+    refreshTimers = [];
+  }
+
+  function refreshAll() {
+    if (!enabled || !document.body) return;
+    scan(document.body);
+    translateDocumentTitle();
+  }
+
+  function scheduleRescanBurst() {
+    clearRefreshTimers();
+    for (const delay of [500, 1800, 4500]) {
+      refreshTimers.push(setTimeout(() => {
+        if (enabled) refreshAll();
+      }, delay));
+    }
+  }
+
+  function refreshOnIdle() {
+    if (!enabled || document.hidden || idleRefreshQueued) return;
+    idleRefreshQueued = true;
+    const run = () => {
+      idleRefreshQueued = false;
+      if (enabled) refreshAll();
+    };
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(run, { timeout: 2000 });
+    } else {
+      setTimeout(run, 400);
+    }
+  }
+
+  function handleRouteChange() {
+    if (!enabled) return;
+    if (routeTimer) clearTimeout(routeTimer);
+    routeTimer = setTimeout(() => {
+      routeTimer = null;
+      if (!enabled) return;
+      refreshAll();
+      scheduleRescanBurst();
+    }, 350);
+  }
+
+  function setupHistoryHooks() {
+    if (historyHooksInstalled) return;
+    historyHooksInstalled = true;
+    for (const method of ['pushState', 'replaceState']) {
+      const original = history[method];
+      if (typeof original !== 'function') continue;
+      history[method] = function (...args) {
+        const result = original.apply(this, args);
+        handleRouteChange();
+        return result;
+      };
+    }
+    window.addEventListener('popstate', handleRouteChange);
   }
 
   /* ---------- 页面观察 ---------- */
@@ -1710,7 +1973,14 @@
     if (!enabled) return;
     let dirty = false;
     for (const record of records) {
-      if (record.type === 'characterData') {
+      if (record.type === 'attributes') {
+        const element = record.target;
+        if (!element || element.nodeType !== 1) continue;
+        const name = record.attributeName;
+        if (name === 'placeholder') translatePlaceholder(element);
+        else if (name === 'data-placeholder') translateEditorPlaceholder(element);
+        else if (ATTRIBUTE_NAMES.includes(name)) translateElementAttribute(element, name);
+      } else if (record.type === 'characterData') {
         const node = record.target;
         if (!node || node.nodeType !== 3) continue;
         if (node.__cvz && node.data === node.__cvz.trans) continue;
@@ -1754,6 +2024,77 @@
     for (const [element] of inputValues) {
       if (!element.isConnected) inputValues.delete(element);
     }
+    for (const [element] of attributeValues) {
+      if (!element.isConnected) attributeValues.delete(element);
+    }
+  }
+
+  function collectUnmatched() {
+    const found = new Set();
+    if (!document.body) return [];
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (found.size > 800) break;
+      const parent = node.parentElement;
+      if (!parent || !isAllowedParent(parent) || isProtectedZone(parent)) continue;
+      if (parent.closest('.markdown-body')) continue;
+      if (node.__cvz) continue;
+      const raw = node.data;
+      const trimmed = raw && raw.trim();
+      if (!trimmed || trimmed.length < 2 || trimmed.length > 160) continue;
+      if (!/[A-Za-z]/.test(trimmed) || CJK_RE.test(trimmed)) continue;
+      if (/^(https?:\/\/|www\.)/i.test(trimmed)) continue;
+      if (/^[\w.+-]+@[\w.-]+\.\w+$/.test(trimmed)) continue;
+      const letters = trimmed.match(/[A-Za-z]/g);
+      if (!letters || letters.length < 2) continue;
+      if (dictLookup(trimmed) || patternTranslate(trimmed)) continue;
+      found.add(trimmed);
+    }
+
+    for (const element of document.querySelectorAll('[title], [aria-label]')) {
+      if (found.size > 800) break;
+      if (!isAttributeEligible(element)) continue;
+      for (const name of ATTRIBUTE_NAMES) {
+        const raw = element.getAttribute(name);
+        if (!raw || !shouldTranslateAttributeValue(raw)) continue;
+        if (dictLookup(raw) || patternTranslate(raw)) continue;
+        found.add(name + ': ' + normalize(raw));
+      }
+    }
+
+    return Array.from(found).sort();
+  }
+
+  function setupMenuCommands() {
+    if (typeof GM_registerMenuCommand !== 'function') return;
+    const register = (label, handler) => {
+      try { GM_registerMenuCommand(label, handler); } catch (e) { /* 忽略 */ }
+    };
+    register('开启中文化', () => setEnabled(true));
+    register('关闭中文化', () => setEnabled(false));
+    register('重新扫描当前页', () => {
+      refreshAll();
+      console.info('[Civitai 中文化] 已重新扫描当前页');
+    });
+    register('扫描未翻译文案', () => {
+      const list = collectUnmatched();
+      console.info('[Civitai 中文化] 未命中文案 ' + list.length + ' 条', list);
+    });
+  }
+
+  function setupDebugApi() {
+    window.__cvzZh = {
+      version: SCRIPT_VERSION,
+      refresh: () => refreshAll(),
+      unmatched: () => collectUnmatched(),
+      get enabled() { return enabled; }
+    };
+    try {
+      document.documentElement.setAttribute('data-cvz-version', SCRIPT_VERSION);
+    } catch (e) { /* 忽略 */ }
+    console.info('[Civitai 中文化] v' + SCRIPT_VERSION + ' 已加载');
   }
 
   /* ---------- 开关按钮 ---------- */
@@ -1797,11 +2138,21 @@
   observer.observe(document.documentElement, {
     subtree: true,
     childList: true,
-    characterData: true
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['title', 'aria-label', 'placeholder', 'data-placeholder']
   });
   setupHotkey();
+  setupHistoryHooks();
+  setupMenuCommands();
+  setupDebugApi();
   setInterval(() => { if (enabled) scanInputs(document); }, 2000);
+  setInterval(refreshOnIdle, 5000);
   setInterval(cleanup, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && enabled) refreshAll();
+  });
 
-  if (enabled) scan(document.body);
+  if (enabled) activateTranslation();
+  else updateButton();
 })();
