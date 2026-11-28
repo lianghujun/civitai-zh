@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img" aria-label="Civitai 中文脚本，油猴脚本，静态词表、零联网、只翻界面">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06090e"/>
+      <stop offset="0.52" stop-color="#0a1119"/>
+      <stop offset="1" stop-color="#050a10"/>
+    </linearGradient>
+
+    <radialGradient id="glowTeal" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2ee6b8" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#2ee6b8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#4b9dff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#4b9dff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="focus" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#04070b" stop-opacity="0.78"/>
+      <stop offset="0.65" stop-color="#04070b" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#04070b" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.52" stop-color="#e4f9ff"/>
+      <stop offset="1" stop-color="#8bdcff"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ce7c3"/>
+      <stop offset="0.55" stop-color="#68c8ff"/>
+      <stop offset="1" stop-color="#5a9dff"/>
+    </linearGradient>
+    <linearGradient id="window" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.075"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.028"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.012"/>
+    </linearGradient>
+    <linearGradient id="highlight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="divider" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ce7c3" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#8bdcff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#5a9dff" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M54 0H0V54" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+
+    <filter id="blur48" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="48"/>
+    </filter>
+    <filter id="blur24" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="blur12" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="blur6" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+
+    <clipPath id="windowClip">
+      <rect x="100" y="120" width="880" height="670" rx="32"/>
+    </clipPath>
+  </defs>
+
+  <!-- background -->
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)" opacity="0.8"/>
+  <circle cx="140" cy="120" r="430" fill="url(#glowTeal)" filter="url(#blur48)"/>
+  <circle cx="970" cy="950" r="440" fill="url(#glowBlue)" filter="url(#blur48)"/>
+  <rect width="1080" height="1080" filter="url(#grain)" opacity="0.05" style="mix-blend-mode:overlay"/>
+
+  <!-- frosted browser window -->
+  <g>
+    <rect x="100" y="120" width="880" height="670" rx="32" fill="url(#window)" stroke="#ffffff" stroke-opacity="0.135"/>
+    <rect x="102" y="121" width="876" height="1.5" fill="url(#highlight)" opacity="0.7"/>
+    <path d="M100 176 H980" stroke="#ffffff" stroke-opacity="0.08"/>
+
+    <circle cx="142" cy="148" r="5" fill="#ff7b72" opacity="0.55"/>
+    <circle cx="164" cy="148" r="5" fill="#f5c451" opacity="0.5"/>
+    <circle cx="186" cy="148" r="5" fill="#4fd8a4" opacity="0.55"/>
+
+    <rect x="330" y="131" width="420" height="34" rx="17" fill="#04080d" fill-opacity="0.62" stroke="#ffffff" stroke-opacity="0.08"/>
+    <text x="540" y="153" text-anchor="middle" font-family="'Consolas','SFMono-Regular','Segoe UI',monospace" font-size="15" letter-spacing="1.4" fill="#8fa7b8">civitai.com</text>
+
+    <g clip-path="url(#windowClip)" opacity="0.9">
+      <!-- left abstract sidebar -->
+      <rect x="130" y="205" width="150" height="440" rx="18" fill="#ffffff" fill-opacity="0.022" stroke="#ffffff" stroke-opacity="0.055"/>
+      <rect x="150" y="230" width="76" height="10" rx="5" fill="#8bdcff" fill-opacity="0.22"/>
+      <rect x="150" y="262" width="104" height="8" rx="4" fill="#ffffff" fill-opacity="0.08"/>
+      <rect x="150" y="286" width="86" height="8" rx="4" fill="#ffffff" fill-opacity="0.06"/>
+      <rect x="150" y="338" width="106" height="34" rx="9" fill="#ffffff" fill-opacity="0.035"/>
+      <rect x="150" y="386" width="96" height="34" rx="9" fill="#ffffff" fill-opacity="0.025"/>
+      <rect x="150" y="434" width="110" height="34" rx="9" fill="#ffffff" fill-opacity="0.025"/>
+      <circle cx="168" cy="531" r="6" fill="#5ce7c3" fill-opacity="0.35"/>
+      <rect x="182" y="527" width="66" height="8" rx="4" fill="#ffffff" fill-opacity="0.06"/>
+
+      <!-- right abstract cards -->
+      <rect x="710" y="205" width="240" height="190" rx="18" fill="#ffffff" fill-opacity="0.028" stroke="#ffffff" stroke-opacity="0.06"/>
+      <rect x="732" y="227" width="92" height="66" rx="10" fill="#5aa8ff" fill-opacity="0.14"/>
+      <rect x="732" y="311" width="182" height="8" rx="4" fill="#ffffff" fill-opacity="0.08"/>
+      <rect x="732" y="333" width="140" height="8" rx="4" fill="#ffffff" fill-opacity="0.05"/>
+      <rect x="732" y="355" width="162" height="8" rx="4" fill="#ffffff" fill-opacity="0.04"/>
+
+      <rect x="710" y="415" width="240" height="190" rx="18" fill="#ffffff" fill-opacity="0.022" stroke="#ffffff" stroke-opacity="0.055"/>
+      <rect x="732" y="437" width="196" height="8" rx="4" fill="#ffffff" fill-opacity="0.07"/>
+      <rect x="732" y="459" width="150" height="8" rx="4" fill="#ffffff" fill-opacity="0.05"/>
+      <rect x="732" y="497" width="196" height="78" rx="12" fill="#5ce7c3" fill-opacity="0.08"/>
+
+      <!-- diagonal glass sheen -->
+      <path d="M100 430 L980 120 L980 230 L100 620 Z" fill="#ffffff" fill-opacity="0.012"/>
+    </g>
+
+    <ellipse cx="540" cy="480" rx="355" ry="275" fill="url(#focus)" filter="url(#blur24)"/>
+  </g>
+
+  <!-- watermark -->
+  <text x="931" y="764" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="250" font-weight="700" fill="#ffffff" fill-opacity="0.032">译</text>
+
+  <!-- content -->
+  <g text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC','Segoe UI',sans-serif">
+    <!-- badge -->
+    <g transform="translate(540 232)">
+      <rect x="-96" y="0" width="192" height="42" rx="21" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/>
+      <circle cx="-68" cy="21" r="4.5" fill="#5ce7c3"/>
+      <text x="10" y="27" font-size="20" letter-spacing="3" fill="#d8ecf8">界面中文化</text>
+    </g>
+
+    <!-- title -->
+    <text x="540" y="406" font-size="84" font-weight="700" letter-spacing="-1.5" fill="#6fd7ff" fill-opacity="0.4" filter="url(#blur12)">Civitai</text>
+    <text x="540" y="406" font-size="84" font-weight="700" letter-spacing="-1.5" fill="url(#title)">Civitai</text>
+
+    <text x="540" y="574" font-size="138" font-weight="900" letter-spacing="5" fill="#8fe6ff" fill-opacity="0.24" filter="url(#blur24)">中文脚本</text>
+    <text x="540" y="574" font-size="138" font-weight="900" letter-spacing="5" fill="url(#title)" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2" paint-order="stroke">中文脚本</text>
+
+    <!-- subtitle -->
+    <text x="540" y="648" font-size="38" font-weight="500" letter-spacing="6" fill="#cfe8fa">零联网 · 只翻界面</text>
+
+    <path d="M382 688 H698" stroke="url(#divider)" stroke-width="1.5"/>
+
+    <!-- chips -->
+    <g font-size="22" font-weight="500" fill="#dbeafe">
+      <g>
+        <rect x="204" y="720" width="150" height="52" rx="26" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.16"/>
+        <rect x="228" y="721" width="102" height="1.2" fill="url(#highlight)" opacity="0.5"/>
+        <text x="279" y="753" text-anchor="middle">静态词表</text>
+      </g>
+      <g>
+        <rect x="370" y="720" width="300" height="52" rx="26" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.16"/>
+        <rect x="404" y="721" width="232" height="1.2" fill="url(#highlight)" opacity="0.5"/>
+        <text x="520" y="753" text-anchor="middle">设置 · 通知 · 生成器</text>
+      </g>
+      <g>
+        <rect x="686" y="720" width="190" height="52" rx="26" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.16"/>
+        <rect x="716" y="721" width="130" height="1.2" fill="url(#highlight)" opacity="0.5"/>
+        <text x="781" y="753" text-anchor="middle">不碰用户内容</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- footer -->
+  <g text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC','Segoe UI',sans-serif">
+    <text x="540" y="884" font-size="21" letter-spacing="2.5" fill="#93a8ba">油猴脚本 · 开源 · 零联网</text>
+
+    <rect x="298" y="910" width="484" height="66" rx="33" fill="url(#accent)" opacity="0.34" filter="url(#blur12)"/>
+    <rect x="300" y="912" width="480" height="64" rx="32" fill="url(#accent)"/>
+    <rect x="330" y="913" width="420" height="1.5" fill="url(#highlight)" opacity="0.65"/>
+    <text x="540" y="953" font-size="30" font-weight="800" letter-spacing="0.6" fill="#041017">GitHub 搜 civitai-zh</text>
+
+    <text x="540" y="1019" font-size="22" font-family="'Consolas','SFMono-Regular','Segoe UI',monospace" letter-spacing="0.2" fill="#93a8ba">github.com/lianghujun/civitai-zh</text>
+    <text x="982" y="1019" text-anchor="end" font-size="14" font-family="'Consolas','SFMono-Regular','Segoe UI',monospace" fill="#4d6275">v0.6.0</text>
+  </g>
+
+  <!-- corner details -->
+  <g fill="none" stroke="url(#accent)">
+    <path d="M64 112 V64 H112" stroke-opacity="0.35" stroke-width="1.5"/>
+    <path d="M1016 968 V1016 H968" stroke-opacity="0.2" stroke-width="1.5"/>
+    <circle cx="1000" cy="164" r="54" stroke-opacity="0.1"/>
+    <circle cx="1000" cy="164" r="34" stroke-opacity="0.06"/>
+  </g>
+</svg>
